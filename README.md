@@ -29,3 +29,9 @@ Một dự án SwiftUI + custom keyboard extension, lấy cảm hứng từ tr�
 4. IPA này **chưa ký**. Không thể cài trực tiếp hoặc đưa lên App Store: cần ký cả app và keyboard extension bằng chứng chỉ và provisioning profile phù hợp, với bundle ID hợp lệ. Có thể dùng công cụ ký/sideload tương thích và tài khoản Apple của bạn; khả năng ký extension phụ thuộc công cụ và profile. Phân phối TestFlight/App Store cần archive/export có ký qua Xcode và tài khoản Apple Developer phù hợp.
 
 Workflow chưa được chạy thử trong môi trường này. Nếu build thất bại, mở bước Build unsigned app trong Actions và gửi log lỗi để sửa. GitHub thay đổi ảnh máy chủ theo thời gian; nếu Xcode 16.4 không còn ở đường dẫn cố định, chọn phiên bản Xcode khác có sẵn trên runner.
+
+## Giao diện và LiveContainer
+Giao diện app tự đổi nền, thẻ và màu chữ theo chế độ sáng/tối của iOS. Bản dịch có nút Sao chép ở góc phải. LiveContainer là môi trường chạy không chính thức: không đảm bảo Translation framework hoặc keyboard extension hoạt động; extension thường cần được cài và ký như một phần của app iOS thông thường. Tính tương thích chưa được thử trong LiveContainer. Không cần Full Access để dùng nút sao chép trong app chính.
+
+## Nhiều ngôn ngữ và chế độ trực tuyến
+Ứng dụng có danh sách 32 lựa chọn ngôn ngữ, không phải tất cả ngôn ngữ trên thế giới. Chọn công tắc MyMemory để thử dịch trực tuyến, kể cả tiếng Việt. Văn bản được gửi đến máy chủ MyMemory (Translated); không nhập thông tin nhạy cảm. Dịch vụ bên thứ ba có hạn mức và tối đa 500 byte mỗi yêu cầu, có thể thay đổi hoặc không hỗ trợ một số cặp; kiểm tra chính sách và điều khoản của nhà cung cấp trước khi sử dụng/phát hành. Dữ liệu cần Internet. Chế độ ngoại tuyến vẫn dùng Apple Translation và không đảm bảo các ngôn ngữ trong danh sách đều được hỗ trợ. Chưa kiểm thử thực tế trong LiveContainer. Bàn phím mở rộng cũ vẫn nằm trong dự án nhưng không cần dùng để dịch trong app.
