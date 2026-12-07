@@ -1,6 +1,7 @@
 import SwiftUI
 import Translation
 import UIKit
+import NaturalLanguage
 
 @main
 struct DichBanPhimApp: App {
@@ -8,10 +9,11 @@ struct DichBanPhimApp: App {
 }
 
 struct HomeView: View {
-    @Environment(\.colorScheme) private var colorScheme
     @State private var input = ""
     @State private var output = ""
     @State private var source = "vi"
+    @State private var autoDetect = true
+    @FocusState private var inputFocused: Bool
     @State private var target = "en"
     @State private var config: TranslationSession.Configuration?
     @State private var activeSource = ""
@@ -36,16 +38,18 @@ struct HomeView: View {
                     }
                     HStack(spacing: 6) {
                         Picker("Từ", selection: $source) { ForEach(languages, id: \.0) { Text($0.1).tag($0.0) } }
-                        Button { swap(&source, &target) } label: { Image(systemName: "arrow.left.arrow.right") }.accessibilityLabel("Đổi ngôn ngữ")
+                        Button { swap(&source, &target); autoDetect = false; status = "Đã đổi chiều dịch." } label: { Image(systemName: "arrow.left.arrow.right") }.accessibilityLabel("Đổi ngôn ngữ")
                         Picker("Sang", selection: $target) { ForEach(languages, id: \.0) { Text($0.1).tag($0.0) } }
                     }.buttonStyle(.bordered).disabled(isWorking)
+                    Toggle("Tự nhận diện ngôn ngữ nguồn", isOn: $autoDetect).disabled(isWorking)
                     Toggle("Dịch trực tuyến (MyMemory)", isOn: $online).disabled(isWorking)
                     Text(online ? "Văn bản sẽ được gửi đến MyMemory qua Internet. Không nhập thông tin nhạy cảm." : "Ngoại tuyến: cần tải ngôn ngữ trước; Apple không hỗ trợ mọi cặp.").font(.footnote).foregroundStyle(.secondary)
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Văn bản gốc").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        TextEditor(text: $input).frame(minHeight: 120).scrollContentBackground(.hidden).foregroundStyle(.primary)
+                        TextEditor(text: $input).frame(minHeight: 100).scrollContentBackground(.hidden).foregroundStyle(.primary).focused($inputFocused)
                     }.padding(14).background(card, in: RoundedRectangle(cornerRadius: 16))
-                    Button { translate() } label: {
+                    HStack { Spacer(); Button { inputFocused = false; UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } label: { Label("Ẩn bàn phím", systemImage: "keyboard.chevron.compact.down") }.font(.subheadline) }
+                    Button { inputFocused = false; translate() } label: {
                         HStack { if isWorking { ProgressView().tint(.white) }; Text(isWorking ? "Đang dịch…" : "Dịch văn bản").bold(); Spacer(); Image(systemName: "arrow.right") }
                             .frame(maxWidth: .infinity).padding(.vertical, 6)
                     }.buttonStyle(.borderedProminent).disabled(isWorking || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -67,7 +71,8 @@ struct HomeView: View {
                         Text("Trong LiveContainer, bàn phím mở rộng có thể không được cài hoặc nhận diện. Hãy cài ứng dụng đã ký cùng tiện ích để kiểm tra bàn phím.").font(.footnote).foregroundStyle(.secondary)
                     }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(card, in: RoundedRectangle(cornerRadius: 16))
                 }.padding()
-            }.background(background).navigationTitle("Dịch Bàn Phím").navigationBarTitleDisplayMode(.inline)
+            }.scrollDismissesKeyboard(.interactively).background(background).navigationTitle("Dịch Bàn Phím").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Xong") { inputFocused = false } } }
             .translationTask(config) { session in
                 let text = pending
                 do {
@@ -80,7 +85,11 @@ struct HomeView: View {
         }.tint(.blue)
     }
     private func translate() {
-        guard source != target else { status = "Hãy chọn hai ngôn ngữ khác nhau."; return }
+        if autoDetect {
+            guard let detected = detectedLanguage(input) else { status = "Không nhận diện được ngôn ngữ; hãy nhập thêm chữ hoặc tắt tự nhận diện và chọn thủ công."; return }
+            source = detected
+        }
+        guard source != target else { status = "Ngôn ngữ nguồn trùng ngôn ngữ đích. Hãy chọn ngôn ngữ đích khác hoặc bấm ⇄."; return }
         if online { Task { await translateOnline() }; return }
         pending = input
         output = ""
@@ -91,6 +100,17 @@ struct HomeView: View {
             activeSource = source; activeTarget = target
             config = .init(source: .init(identifier: source), target: .init(identifier: target))
         }
+    }
+    private func detectedLanguage(_ text: String) -> String? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        guard let code = recognizer.dominantLanguage?.rawValue else { return nil }
+        // Natural Language may report a script rather than a region for Chinese.
+        let normalized: String
+        if code == "zh-Hans" || code == "zh" { normalized = "zh-CN" }
+        else if code == "zh-Hant" { normalized = "zh-TW" }
+        else { normalized = code }
+        return languages.contains(where: { $0.0 == normalized }) ? normalized : nil
     }
     @MainActor private func translateOnline() async {
         guard input.utf8.count <= 500 else { status = "MyMemory chỉ nhận tối đa 500 byte mỗi lần. Hãy chia nhỏ văn bản."; return }
@@ -125,3 +145,4 @@ private struct MyMemoryResponse: Decodable {
     let responseDetails: String?
 }
 private enum OnlineError: Error { case server }
+
