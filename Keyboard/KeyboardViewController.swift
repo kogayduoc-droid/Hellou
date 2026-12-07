@@ -34,6 +34,8 @@ struct KeyboardView: View {
     @State private var uppercase = false
     @State private var config: TranslationSession.Configuration?
     @State private var pending = ""
+    @State private var activeSource = ""
+    @State private var activeTarget = ""
     private let languages = [("vi", "VI"), ("en", "EN"), ("fr", "FR"), ("es", "ES"), ("ja", "JA"), ("ko", "KO"), ("zh", "ZH"), ("de", "DE")]
     private let rows = [Array("qwertyuiop"), Array("asdfghjkl"), Array("zxcvbnm")]
     var body: some View {
@@ -88,7 +90,7 @@ struct KeyboardView: View {
         pending = draft
         result = ""
         status = "Đang dịch…"
-        if config?.source == Locale.Language(identifier: source) && config?.target == Locale.Language(identifier: target) { config?.invalidate() }
-        else { config = .init(source: .init(identifier: source), target: .init(identifier: target)) }
+        if config != nil && activeSource == source && activeTarget == target { config?.invalidate() }
+        else { activeSource = source; activeTarget = target; config = .init(source: .init(identifier: source), target: .init(identifier: target)) }
     }
 }
