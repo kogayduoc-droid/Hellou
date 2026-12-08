@@ -25,7 +25,7 @@ Một dự án SwiftUI + custom keyboard extension, lấy cảm hứng từ tr�
 ## Tạo IPA bằng GitHub Actions
 1. Tạo repository GitHub mới. Tải **nội dung bên trong** thư mục `DichBanPhim` lên thư mục gốc repository, bao gồm `.github/workflows/build.yml` (thư mục `.github` có thể bị ẩn). Ở gốc phải có `project.yml`, `App`, `Keyboard` và `.github`.
 2. Push lên nhánh `main`, hoặc vào **Actions → Build unsigned iOS IPA → Run workflow** để chạy thủ công. Nếu Actions bị tắt, bật trong Settings → Actions.
-3. Chờ workflow thành công, mở lần chạy và tải artifact **DichBanPhim-unsigned-ipa** ở cuối trang. Giải nén artifact để lấy `DichBanPhim-unsigned.ipa`.
+3. Chờ workflow thành công, vào **Releases** ở cột phải repository và tải thẳng file `DichBanPhim-unsigned.ipa` (không cần giải nén zip). Cách cũ vẫn dùng được: mở lần chạy và tải artifact **DichBanPhim-unsigned-ipa** ở cuối trang, giải nén để lấy IPA.
 4. IPA này **chưa ký**. Không thể cài trực tiếp hoặc đưa lên App Store: cần ký cả app và keyboard extension bằng chứng chỉ và provisioning profile phù hợp, với bundle ID hợp lệ. Có thể dùng công cụ ký/sideload tương thích và tài khoản Apple của bạn; khả năng ký extension phụ thuộc công cụ và profile. Phân phối TestFlight/App Store cần archive/export có ký qua Xcode và tài khoản Apple Developer phù hợp.
 
 Workflow chưa được chạy thử trong môi trường này. Nếu build thất bại, mở bước Build unsigned app trong Actions và gửi log lỗi để sửa. GitHub thay đổi ảnh máy chủ theo thời gian; nếu Xcode 16.4 không còn ở đường dẫn cố định, chọn phiên bản Xcode khác có sẵn trên runner.

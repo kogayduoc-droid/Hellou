@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -51,3 +51,16 @@ jobs:
           name: DichBanPhim-unsigned-ipa
           path: DichBanPhim-unsigned.ipa
           if-no-files-found: error
+
+      - name: Tạo Release (tải IPA trực tiếp)
+        run: |
+          TAG="build-${{ github.run_number }}"
+          TITLE="IPA build #${{ github.run_number }}"
+          NOTES="IPA chưa ký (unsigned). Cần ký app + keyboard extension trước khi cài. Build từ commit ${{ github.sha }} trên nhánh ${{ github.ref_name }}."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" DichBanPhim-unsigned.ipa --clobber
+          else
+            gh release create "$TAG" DichBanPhim-unsigned.ipa --title "$TITLE" --notes "$NOTES" --prerelease
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
