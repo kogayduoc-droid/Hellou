@@ -39,7 +39,8 @@ struct KeyboardView: View {
     @State private var source = "vi"
     @State private var target = "en"
     @State private var autoDetect = true
-    @State private var online = false
+    // Mặc định Online để không cần tải ngôn ngữ Apple trong bàn phím.
+    @State private var online = true
     @State private var uppercase = false
     @State private var config: TranslationSession.Configuration?
     @State private var pending = ""
@@ -58,7 +59,7 @@ struct KeyboardView: View {
     ]
     private let rows = [Array("qwertyuiop"), Array("asdfghjkl"), Array("zxcvbnm")]
 
-    // Màu giống bàn phím hệ thống iOS: nền xám/đen, phím trắng/xám đậm.
+    // Màu giống bàn phím hệ thống iOS: nền xám/đen, phím trắng/xám đậm, bo tròn.
     private var keyboardBackground: Color {
         colorScheme == .dark ? Color.black : Color(red: 0.82, green: 0.84, blue: 0.87)
     }
@@ -102,16 +103,16 @@ struct KeyboardView: View {
                     if row == 2 { key("⇧") { uppercase.toggle() } }
                     ForEach(rows[row], id: \.self) { char in
                         let value = uppercase ? String(char).uppercased() : String(char)
-                        key(value) { draft += value; result = "" }
+                        key(value) { appendDraft(value) }
                     }
-                    if row == 2 { key("⌫") { if !draft.isEmpty { draft.removeLast(); result = "" } } }
+                    if row == 2 { key("⌫") { deleteLast() } }
                 }
             }
             HStack(spacing: 6) {
                 key("🌐") { next() }
-                key(",") { draft += ","; result = "" }
-                key("dấu cách", flexible: true) { draft += " "; result = "" }
-                key(".") { draft += "."; result = "" }
+                key(",") { appendDraft(",") }
+                key("dấu cách", flexible: true) { appendDraft(" ") }
+                key(".") { appendDraft(".") }
                 key("Xóa") { draft = ""; result = "" }
             }
         }
@@ -120,8 +121,8 @@ struct KeyboardView: View {
             let text = pending
             do {
                 let response = try await session.translate(text)
-                // Tránh hiển thị kết quả cũ nếu người dùng đã sửa bản nháp trong lúc dịch.
-                if draft == text { result = response.targetText; status = "Chọn Chèn để đưa bản dịch vào ứng dụng, hoặc Sao chép." }
+                // Dịch xong: xoá chữ gốc, chỉ giữ bản dịch.
+                if draft == text { result = response.targetText; draft = ""; status = "Đã dịch. Nhấn Chèn để chèn vào app." }
                 isWorking = false
             } catch {
                 // Ngoại tuyến lỗi (chưa tải ngôn ngữ / cặp không hỗ trợ) → tự thử online.
@@ -137,6 +138,17 @@ struct KeyboardView: View {
         }
     }
 
+    private func appendDraft(_ s: String) {
+        // Gõ tiếp sau khi đã dịch: nối vào bản dịch, không quay lại chữ gốc.
+        if !result.isEmpty { draft = result + s; result = "" }
+        else { draft += s }
+    }
+
+    private func deleteLast() {
+        if !result.isEmpty { result.removeLast() }
+        else if !draft.isEmpty { draft.removeLast() }
+    }
+
     private func pillButton(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(title).font(.caption2).padding(.horizontal, 8).padding(.vertical, 4) }
             .background(active ? Color.blue : keyBackground, in: Capsule())
@@ -145,7 +157,7 @@ struct KeyboardView: View {
 
     private func key(_ label: String, flexible: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(label).font(.system(size: label.count > 3 ? 14 : 22)).frame(maxWidth: .infinity).frame(height: 44) }
-            .buttonStyle(.plain).foregroundStyle(keyForeground).background(keyBackground, in: RoundedRectangle(cornerRadius: 5))
+            .buttonStyle(.plain).foregroundStyle(keyForeground).background(keyBackground, in: RoundedRectangle(cornerRadius: 6))
             .shadow(color: colorScheme == .dark ? .clear : .black.opacity(0.15), radius: 0, y: 1)
             .frame(maxWidth: flexible ? .infinity : 60)
             .accessibilityLabel(label)
@@ -212,15 +224,17 @@ struct KeyboardView: View {
                 return
             }
             if draft == text {
+                // Dịch xong: xoá chữ gốc, chỉ giữ bản dịch.
                 result = translated
-                status = isFallback ? "Ngoại tuyến lỗi, đã dịch online bởi MyMemory." : "Dịch trực tuyến bởi MyMemory."
+                draft = ""
+                status = isFallback ? "Ngoại tuyến lỗi, đã dịch online. Nhấn Chèn để chèn vào app." : "Đã dịch online. Nhấn Chèn để chèn vào app."
             } else {
                 status = "Đã sửa bản nháp, hãy nhấn Dịch lại."
             }
         } catch {
             if draft == text {
                 status = isFallback
-                    ? "Cả ngoại tuyến và online đều lỗi. Online cần Full Access (Cài đặt → Bàn phím → Allow Full Access)."
+                    ? "Cả ngoại tuyến và online đều lỗi. Mở app Dịch Bàn Phím để tải ngôn ngữ trước, hoặc bật Full Access cho Online."
                     : "Không thể kết nối hoặc đọc kết quả dịch: \(error.localizedDescription)"
             } else {
                 status = "Đã sửa bản nháp, hãy nhấn Dịch lại."
