@@ -49,7 +49,7 @@ struct KeyboardView: View {
                 Button("Chèn") { insert(result); draft = ""; result = ""; status = "Đã chèn bản dịch." }.buttonStyle(.bordered).disabled(result.isEmpty)
             }.font(.caption)
             Text(result.isEmpty ? (draft.isEmpty ? status : draft + "\n" + status) : result)
-                .font(.system(size: 14)).lineLimit(2).frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+                .font(.system(size: 14)).foregroundStyle(Color.black).lineLimit(2).frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
                 .padding(.horizontal, 8).background(.white, in: RoundedRectangle(cornerRadius: 8))
             ForEach(rows.indices, id: \.self) { row in
                 HStack(spacing: 4) {
@@ -81,7 +81,7 @@ struct KeyboardView: View {
     }
     private func key(_ label: String, flexible: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(label).font(.system(size: label.count > 3 ? 12 : 19)).frame(maxWidth: .infinity).frame(height: 40) }
-            .buttonStyle(.plain).background(.white, in: RoundedRectangle(cornerRadius: 5))
+            .buttonStyle(.plain).foregroundStyle(Color.black).background(.white, in: RoundedRectangle(cornerRadius: 5))
             .frame(maxWidth: flexible ? .infinity : 60)
             .accessibilityLabel(label)
     }
